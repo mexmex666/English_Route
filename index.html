@@ -24964,7 +24964,9 @@ function blocksFor(tid,list){return (list||CONTENT[tid].blocks).map(b=>({tid,...
 function newRun(o){return{res:{},inst:{},diffOv:{},...o}}
 function startTopic(id){S.lastTopic=id;const C=CONTENT[id];if(C.lang&&S.lang!==C.lang)setLang(C.lang);S.run=newRun({kind:'topic',topicId:id,title:TOPIC[id].title,level:TOPIC[id].level,blocks:blocksFor(id),lead:C.lead,minutes:C.minutes,spread:!!C.spread,goals:C.goals||null});go('run')}
 function startDemo(level){const tid='demo-'+level;S.run=newRun({kind:'demo',topicId:tid,title:DEMO_TITLE[level],level,blocks:blocksFor(tid),lead:CONTENT[tid].lead});go('run')}
-function reviewable(st){return (st.mistakes||[]).filter(m=>!m.resolved&&m.exKey&&EX[m.exKey])}
+/* listening and speaking check-ins have no bank of questions: they cannot be replayed as review or practice */
+function renderable(b){return !!b&&!(b.type==='mcqset'&&!Array.isArray(b.bank))}
+function reviewable(st){return (st.mistakes||[]).filter(m=>!m.resolved&&m.exKey&&EX[m.exKey]&&renderable(EX[m.exKey]))}
 function startReview(st){const seen=new Set();const blocks=[];
  for(const m of reviewable(st).slice().reverse()){if(seen.has(m.exKey))continue;seen.add(m.exKey);const [tid]=m.exKey.split(':');blocks.push({...EX[m.exKey],tid,mid:m.id});if(blocks.length>=10)break}
  S.run=newRun({kind:'review',topicId:'review',title:'Review your mistakes',level:st.level,blocks,lead:{en:'Exercises this student got wrong before, with new sentences. A correct answer marks the mistake as resolved.',ua:'Вправи, у яких учень помилявся раніше, — з новими реченнями. Правильна відповідь позначає помилку як виправлену.'}});go('run')}
@@ -24975,7 +24977,7 @@ function startRandomTest(st){const pool=randomPool(st);pool.forEach(x=>{x.list=x
  blocks.sort(()=>Math.random()-.5);
  S.run=newRun({kind:'review',topicId:'review',title:'Random test',level:st.level,blocks,lead:{en:`${blocks.length} questions from lessons you have already done.`,ua:`${blocks.length} питань з уроків, які ти вже пройшов.`}});go('run')}
 /* practice mode: replaces homework. Each exercise comes twice: easy (as written) and hard (more options, no hint) */
-function startPractice(tid){const C=CONTENT[tid];if(!C)return;const base=C.blocks.filter(b=>scorable(b)&&b.sec!=='rev'&&b.type!=='game');
+function startPractice(tid){const C=CONTENT[tid];if(!C)return;const base=C.blocks.filter(b=>scorable(b)&&renderable(b)&&b.sec!=='rev'&&b.type!=='game');
  const blocks=[],ovr={};
  base.forEach(x=>{const key=tid+':'+x.id;
   blocks.push({...x,tid,_key:key+'~easy',_lvl:'easy'});ovr[key+'~easy']='easy';
